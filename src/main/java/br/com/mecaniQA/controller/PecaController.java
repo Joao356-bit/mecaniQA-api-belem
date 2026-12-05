@@ -1,97 +1,62 @@
 package br.com.mecaniQA.controller;
 
-import br.com.mecaniQA.dto.PecaDTO;
-import br.com.mecaniQA.mapper.PecaMapper;
-import br.com.mecaniQA.model.Peca;
-import br.com.mecaniQA.repository.PecaRepository;
-import br.com.mecaniQA.request.PecaRequest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
+import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.mecaniQA.dto.PecaDTO;
+import br.com.mecaniQA.model.CategoriaPeca;
+import br.com.mecaniQA.request.PecaRequest;
+import br.com.mecaniQA.service.PecaService;
+
+/**
+ * Endpoints REST de Peca. Conversa apenas com o PecaService (via DTOs);
+ * os erros sao tratados pelo GlobalExceptionHandler.
+ */
 @RestController
 @RequestMapping("/api/pecas")
 public class PecaController {
 
-    private final PecaRepository repository = PecaRepository.getInstance();
+    private final PecaService service;
+
+    public PecaController(PecaService service) {
+        this.service = service;
+    }
 
     @PostMapping
-    public ResponseEntity<PecaDTO> cadastrar(
-            @RequestBody PecaRequest request) {
-
-        Peca peca = new Peca();
-
-        peca.setCodigoBarras(request.getCodigoBarras());
-        peca.setFornecedor(request.getFornecedor());
-        peca.setQuantidadeEstoque(request.getQuantidadeEstoque());
-        peca.setPrecoCusto(request.getPrecoCusto());
-        peca.setPrecoVenda(request.getPrecoVenda());
-        peca.setTamanho(request.getTamanho());
-        peca.setCor(request.getCor());
-        peca.setCategoria(request.getCategoria());
-
-        Peca novaPeca = repository.cadastrar(peca);
-
-        return ResponseEntity
-                .status(201)
-                .body(PecaMapper.toDTO(novaPeca));
+    public ResponseEntity<PecaDTO> cadastrar(@RequestBody PecaRequest request) {
+        PecaDTO criada = service.cadastrar(request);
+        return ResponseEntity.created(URI.create("/api/pecas/" + criada.getCodigo())).body(criada);
     }
 
     @GetMapping
-    public ResponseEntity<List<PecaDTO>> listar() {
-
-        List<PecaDTO> pecas = repository.listar()
-                .stream()
-                .map(PecaMapper::toDTO)
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(pecas);
+    public ResponseEntity<List<PecaDTO>> listar(@RequestParam(required = false) CategoriaPeca categoria) {
+        return ResponseEntity.ok(service.listar(categoria));
     }
 
     @GetMapping("/{codigo}")
-    public ResponseEntity<PecaDTO> buscarPorCodigo(
-            @PathVariable Long codigo) {
-
-        Peca peca = repository.buscarPorCodigo(codigo);
-
-        if (peca == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(PecaMapper.toDTO(peca));
+    public ResponseEntity<PecaDTO> buscarPorCodigo(@PathVariable Long codigo) {
+        return ResponseEntity.ok(service.buscarPorCodigo(codigo));
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<PecaDTO> atualizar(
-            @PathVariable Long codigo,
-            @RequestBody PecaRequest request) {
-
-        Peca pecaAtualizada = repository.atualizar(
-                codigo,
-                request.getPrecoCusto(),
-                request.getPrecoVenda(),
-                request.getQuantidadeEstoque()
-        );
-
-        if (pecaAtualizada == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(PecaMapper.toDTO(pecaAtualizada));
+    public ResponseEntity<PecaDTO> atualizar(@PathVariable Long codigo, @RequestBody PecaRequest request) {
+        return ResponseEntity.ok(service.atualizar(codigo, request));
     }
 
     @DeleteMapping("/{codigo}")
-    public ResponseEntity<Void> excluir(
-            @PathVariable Long codigo) {
-
-        boolean excluida = repository.excluir(codigo);
-
-        if (!excluida) {
-            return ResponseEntity.notFound().build();
-        }
-
+    public ResponseEntity<Void> excluir(@PathVariable Long codigo) {
+        service.excluir(codigo);
         return ResponseEntity.noContent().build();
     }
 }

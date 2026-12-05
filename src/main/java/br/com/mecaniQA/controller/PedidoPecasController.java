@@ -1,121 +1,69 @@
 package br.com.mecaniQA.controller;
 
+import java.net.URI;
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import br.com.mecaniQA.dto.ItemPedidoPecasDTO;
 import br.com.mecaniQA.dto.PedidoPecasDTO;
-import br.com.mecaniQA.mapper.PedidoPecasMapper;
-import br.com.mecaniQA.model.PedidoPecas;
 import br.com.mecaniQA.model.StatusPedidoPecas;
-import br.com.mecaniQA.repository.PedidoPecasRepository;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import br.com.mecaniQA.service.PedidoPecasService;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
+/**
+ * Endpoints REST de Pedido de Pecas. Conversa apenas com o PedidoPecasService (via DTOs);
+ * os erros sao tratados pelo GlobalExceptionHandler.
+ */
 @RestController
 @RequestMapping("/api/pedidos-pecas")
 public class PedidoPecasController {
 
-    private final PedidoPecasRepository repository =
-            PedidoPecasRepository.getInstance();
+    private final PedidoPecasService service;
+
+    public PedidoPecasController(PedidoPecasService service) {
+        this.service = service;
+    }
 
     @PostMapping
-    public ResponseEntity<PedidoPecasDTO> cadastrar(
-            @RequestBody PedidoPecasDTO dto) {
-
-        PedidoPecas pedidoPecas =
-                PedidoPecasMapper.toEntity(dto);
-
-        PedidoPecas novoPedido =
-                repository.cadastrar(pedidoPecas);
-
-        return ResponseEntity
-                .status(201)
-                .body(PedidoPecasMapper.toDTO(novoPedido));
+    public ResponseEntity<PedidoPecasDTO> cadastrar(@RequestBody PedidoPecasDTO dto) {
+        PedidoPecasDTO criado = service.cadastrar(dto);
+        return ResponseEntity.created(URI.create("/api/pedidos-pecas/" + criado.getCodigo())).body(criado);
     }
 
     @GetMapping
-    public ResponseEntity<List<PedidoPecasDTO>> listar() {
-
-        List<PedidoPecasDTO> pedidos =
-                repository.listar()
-                        .stream()
-                        .map(PedidoPecasMapper::toDTO)
-                        .collect(Collectors.toList());
-
-        return ResponseEntity.ok(pedidos);
+    public ResponseEntity<List<PedidoPecasDTO>> listar(@RequestParam(required = false) StatusPedidoPecas status) {
+        return ResponseEntity.ok(service.listar(status));
     }
 
     @GetMapping("/{codigo}")
-    public ResponseEntity<PedidoPecasDTO> buscarPorCodigo(
-            @PathVariable Long codigo) {
-
-        PedidoPecas pedido =
-                repository.buscarPorCodigo(codigo);
-
-        if (pedido == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(
-                PedidoPecasMapper.toDTO(pedido)
-        );
+    public ResponseEntity<PedidoPecasDTO> buscarPorCodigo(@PathVariable Long codigo) {
+        return ResponseEntity.ok(service.buscarPorCodigo(codigo));
     }
 
     @PutMapping("/{codigo}/status")
-    public ResponseEntity<PedidoPecasDTO> atualizarStatus(
-            @PathVariable Long codigo,
-            @RequestParam StatusPedidoPecas status) {
-
-        PedidoPecas pedido =
-                repository.atualizarStatus(codigo, status);
-
-        if (pedido == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(
-                PedidoPecasMapper.toDTO(pedido)
-        );
+    public ResponseEntity<PedidoPecasDTO> atualizarStatus(@PathVariable Long codigo,
+                                                          @RequestParam StatusPedidoPecas status) {
+        return ResponseEntity.ok(service.atualizarStatus(codigo, status));
     }
 
     @PostMapping("/{codigo}/itens")
-    public ResponseEntity<PedidoPecasDTO> adicionarItem(
-            @PathVariable Long codigo,
-            @RequestBody ItemPedidoPecasDTO dto) {
-
-        try {
-
-            var item = PedidoPecasMapper.toEntity(dto);
-
-            PedidoPecas pedido =
-                    repository.adicionarItem(codigo, item);
-
-            if (pedido == null) {
-                return ResponseEntity.notFound().build();
-            }
-
-            return ResponseEntity.ok(
-                    PedidoPecasMapper.toDTO(pedido)
-            );
-
-        } catch (IllegalArgumentException e) {
-
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<PedidoPecasDTO> adicionarItem(@PathVariable Long codigo,
+                                                        @RequestBody ItemPedidoPecasDTO dto) {
+        return ResponseEntity.ok(service.adicionarItem(codigo, dto));
     }
 
     @DeleteMapping("/{codigo}")
-    public ResponseEntity<Void> excluir(
-            @PathVariable Long codigo) {
-
-        boolean excluido =
-                repository.excluir(codigo);
-
-        if (!excluido) {
-            return ResponseEntity.notFound().build();
-        }
-
+    public ResponseEntity<Void> excluir(@PathVariable Long codigo) {
+        service.excluir(codigo);
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,12 +1,24 @@
 package br.com.mecaniQA.model;
 
+import jakarta.persistence.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "pedido_pecas")
 public class PedidoPecas {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "codigo")
     private Long codigo;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
     private StatusPedidoPecas status;
+    /** Itens do pedido (1:N). O pedido e dono do ciclo de vida dos itens. */
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("codigo ASC")
     private List<ItemPedidoPecas> itens;
 
     public PedidoPecas() {
@@ -19,7 +31,8 @@ public class PedidoPecas {
 
         this.codigo = codigo;
         this.status = status;
-        this.itens = itens;
+        this.itens = new ArrayList<>();
+        setItens(itens);
     }
 
     public Long getCodigo() {
@@ -43,10 +56,14 @@ public class PedidoPecas {
     }
 
     public void setItens(List<ItemPedidoPecas> itens) {
-        this.itens = itens;
+        this.itens.clear();
+        if (itens != null) {
+            itens.forEach(this::adicionarItem);
+        }
     }
 
     public void adicionarItem(ItemPedidoPecas item) {
+        item.setPedido(this);
         itens.add(item);
     }
 }

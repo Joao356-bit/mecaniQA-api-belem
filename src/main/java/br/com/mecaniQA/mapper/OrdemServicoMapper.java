@@ -1,109 +1,25 @@
 package br.com.mecaniQA.mapper;
 
+import org.springframework.stereotype.Component;
+
 import br.com.mecaniQA.dto.OrdemServicoDTO;
 import br.com.mecaniQA.model.OrdemServico;
 import br.com.mecaniQA.model.Peca;
 import br.com.mecaniQA.model.Servico;
-import br.com.mecaniQA.repository.PecaRepository;
-import br.com.mecaniQA.repository.ServicoRepository;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
+/**
+ * Converte OrdemServico em DTO (pecas e servicos viram listas de codigos).
+ * A montagem da entidade a partir dos codigos fica no OrdemServicoService, que acessa os repositorios.
+ */
+@Component
 public class OrdemServicoMapper {
 
-    private static final PecaRepository pecaRepository =
-            PecaRepository.getInstance();
-
-    private static final ServicoRepository servicoRepository =
-            ServicoRepository.getInstance();
-
-    public static OrdemServicoDTO toDTO(OrdemServico ordemServico) {
-
-        if (ordemServico == null) {
-            return null;
-        }
-
+    public OrdemServicoDTO toDTO(OrdemServico ordemServico) {
         OrdemServicoDTO dto = new OrdemServicoDTO();
-
         dto.setCodigo(ordemServico.getCodigo());
         dto.setStatus(ordemServico.getStatus());
-
-        List<Long> codigosPecas = new ArrayList<>();
-
-        if (ordemServico.getPecas() != null) {
-            codigosPecas = ordemServico.getPecas()
-                    .stream()
-                    .map(Peca::getCodigo)
-                    .collect(Collectors.toList());
-        }
-
-        dto.setPecas(codigosPecas);
-
-        List<Long> codigosServicos = new ArrayList<>();
-
-        if (ordemServico.getServicos() != null) {
-            codigosServicos = ordemServico.getServicos()
-                    .stream()
-                    .map(Servico::getCodigo)
-                    .collect(Collectors.toList());
-        }
-
-        dto.setServicos(codigosServicos);
-
+        dto.setPecas(ordemServico.getPecas().stream().map(Peca::getCodigo).toList());
+        dto.setServicos(ordemServico.getServicos().stream().map(Servico::getCodigo).toList());
         return dto;
-    }
-
-    public static OrdemServico toEntity(OrdemServicoDTO dto) {
-
-        if (dto == null) {
-            return null;
-        }
-
-        List<Peca> pecas = new ArrayList<>();
-
-        if (dto.getPecas() != null) {
-
-            for (Long codigoPeca : dto.getPecas()) {
-
-                Peca peca =
-                        pecaRepository.buscarPorCodigo(codigoPeca);
-
-                if (peca == null) {
-                    throw new IllegalArgumentException(
-                            "Peça não encontrada: " + codigoPeca
-                    );
-                }
-
-                pecas.add(peca);
-            }
-        }
-
-        List<Servico> servicos = new ArrayList<>();
-
-        if (dto.getServicos() != null) {
-
-            for (Long codigoServico : dto.getServicos()) {
-
-                Servico servico =
-                        servicoRepository.buscarPorCodigo(codigoServico);
-
-                if (servico == null) {
-                    throw new IllegalArgumentException(
-                            "Serviço não encontrado: " + codigoServico
-                    );
-                }
-
-                servicos.add(servico);
-            }
-        }
-
-        return OrdemServico.builder()
-                .codigo(dto.getCodigo())
-                .status(dto.getStatus())
-                .pecas(pecas)
-                .servicos(servicos)
-                .build();
     }
 }

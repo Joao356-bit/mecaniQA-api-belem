@@ -1,93 +1,26 @@
 package br.com.mecaniQA.repository;
 
-import br.com.mecaniQA.model.ItemPedidoPecas;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
 import br.com.mecaniQA.model.PedidoPecas;
 import br.com.mecaniQA.model.StatusPedidoPecas;
 
-import java.util.ArrayList;
-import java.util.List;
+/**
+ * Repositorio Spring Data JPA de PedidoPecas.
+ */
+@Repository
+public interface PedidoPecasRepository extends JpaRepository<PedidoPecas, Long> {
 
-public class PedidoPecasRepository {
+    List<PedidoPecas> findAllByOrderByCodigoAsc();
 
-    private static PedidoPecasRepository instance;
+    List<PedidoPecas> findByStatusOrderByCodigoAsc(StatusPedidoPecas status);
 
-    private List<PedidoPecas> pedidosPecas;
-    private Long proximoCodigo = 1L;
-
-    private PedidoPecasRepository() {
-        pedidosPecas = new ArrayList<>();
-    }
-
-    public static PedidoPecasRepository getInstance() {
-        if (instance == null) {
-            instance = new PedidoPecasRepository();
-        }
-
-        return instance;
-    }
-
-    public PedidoPecas cadastrar(PedidoPecas pedidoPecas) {
-        pedidoPecas.setCodigo(proximoCodigo);
-        proximoCodigo++;
-
-        pedidosPecas.add(pedidoPecas);
-
-        return pedidoPecas;
-    }
-
-    public List<PedidoPecas> listar() {
-        return pedidosPecas;
-    }
-
-    public PedidoPecas buscarPorCodigo(Long codigo) {
-        for (PedidoPecas pedidoPecas : pedidosPecas) {
-            if (pedidoPecas.getCodigo().equals(codigo)) {
-                return pedidoPecas;
-            }
-        }
-
-        return null;
-    }
-
-    public PedidoPecas atualizarStatus(
-            Long codigo,
-            StatusPedidoPecas status) {
-
-        PedidoPecas pedidoPecas = buscarPorCodigo(codigo);
-
-        if (pedidoPecas == null) {
-            return null;
-        }
-
-        pedidoPecas.setStatus(status);
-
-        return pedidoPecas;
-    }
-
-    public PedidoPecas adicionarItem(
-            Long codigoPedido,
-            ItemPedidoPecas item) {
-
-        PedidoPecas pedidoPecas = buscarPorCodigo(codigoPedido);
-
-        if (pedidoPecas == null) {
-            return null;
-        }
-
-        pedidoPecas.adicionarItem(item);
-
-        return pedidoPecas;
-    }
-
-    public boolean excluir(Long codigo) {
-        PedidoPecas pedidoPecas = buscarPorCodigo(codigo);
-
-        if (pedidoPecas == null) {
-            return false;
-        }
-
-        pedidosPecas.remove(pedidoPecas);
-
-        return true;
-    }
+    /** JPQL: verifica se a peca aparece em algum item de pedido (relacionamento 1:N + N:1). */
+    @Query("SELECT COUNT(i) > 0 FROM ItemPedidoPecas i WHERE i.peca.codigo = :codigoPeca")
+    boolean existeItemComPeca(@Param("codigoPeca") Long codigoPeca);
 }

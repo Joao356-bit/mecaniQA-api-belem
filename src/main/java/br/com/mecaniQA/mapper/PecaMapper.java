@@ -1,18 +1,19 @@
 package br.com.mecaniQA.mapper;
 
+import org.springframework.stereotype.Component;
+
 import br.com.mecaniQA.dto.PecaDTO;
 import br.com.mecaniQA.model.Peca;
+import br.com.mecaniQA.request.PecaRequest;
 
+/**
+ * Converte entre Peca e seus DTOs. Bean gerenciado pelo Spring.
+ */
+@Component
 public class PecaMapper {
 
-    public static PecaDTO toDTO(Peca peca) {
-
-        if (peca == null) {
-            return null;
-        }
-
+    public PecaDTO toDTO(Peca peca) {
         PecaDTO dto = new PecaDTO();
-
         dto.setCodigo(peca.getCodigo());
         dto.setCodigoBarras(peca.getCodigoBarras());
         dto.setFornecedor(peca.getFornecedor());
@@ -22,28 +23,19 @@ public class PecaMapper {
         dto.setTamanho(peca.getTamanho());
         dto.setCor(peca.getCor());
         dto.setCategoria(peca.getCategoria());
-
         return dto;
     }
 
-    public static Peca toEntity(PecaDTO dto) {
-
-        if (dto == null) {
-            return null;
-        }
-
+    public Peca toEntity(PecaRequest request) {
         Peca peca = new Peca();
-
-        peca.setCodigo(dto.getCodigo());
-        peca.setCodigoBarras(dto.getCodigoBarras());
-        peca.setFornecedor(dto.getFornecedor());
-        peca.setQuantidadeEstoque(dto.getQuantidadeEstoque());
-        peca.setPrecoCusto(dto.getPrecoCusto());
-        peca.setPrecoVenda(dto.getPrecoVenda());
-        peca.setTamanho(dto.getTamanho());
-        peca.setCor(dto.getCor());
-        peca.setCategoria(dto.getCategoria());
-
+        peca.setCodigoBarras(request.getCodigoBarras().trim());
+        peca.setFornecedor(request.getFornecedor().trim());
+        peca.setQuantidadeEstoque(request.getQuantidadeEstoque());
+        peca.setPrecoCusto(request.getPrecoCusto());
+        peca.setPrecoVenda(request.getPrecoVenda());
+        peca.setTamanho(request.getTamanho());
+        peca.setCor(request.getCor());
+        peca.setCategoria(request.getCategoria());
         return peca;
     }
 }
