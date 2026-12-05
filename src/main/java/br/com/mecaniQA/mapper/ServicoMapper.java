@@ -1,39 +1,31 @@
 package br.com.mecaniQA.mapper;
 
+import org.springframework.stereotype.Component;
+
 import br.com.mecaniQA.dto.ServicoDTO;
 import br.com.mecaniQA.model.Servico;
+import br.com.mecaniQA.request.ServicoRequest;
 
+/**
+ * Converte entre Servico e seus DTOs. Bean gerenciado pelo Spring.
+ */
+@Component
 public class ServicoMapper {
 
-    public static ServicoDTO toDTO(Servico servico) {
-
-        if (servico == null) {
-            return null;
-        }
-
+    public ServicoDTO toDTO(Servico servico) {
         ServicoDTO dto = new ServicoDTO();
-
         dto.setCodigo(servico.getCodigo());
         dto.setNome(servico.getNome());
         dto.setTempoEstimadoMinutos(servico.getTempoEstimadoMinutos());
         dto.setCusto(servico.getCusto());
-
         return dto;
     }
 
-    public static Servico toEntity(ServicoDTO dto) {
-
-        if (dto == null) {
-            return null;
-        }
-
+    public Servico toEntity(ServicoRequest request) {
         Servico servico = new Servico();
-
-        servico.setCodigo(dto.getCodigo());
-        servico.setNome(dto.getNome());
-        servico.setTempoEstimadoMinutos(dto.getTempoEstimadoMinutos());
-        servico.setCusto(dto.getCusto());
-
+        servico.setNome(request.getNome().trim());
+        servico.setTempoEstimadoMinutos(request.getTempoEstimadoMinutos());
+        servico.setCusto(request.getCusto());
         return servico;
     }
 }

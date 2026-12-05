@@ -1,78 +1,19 @@
 package br.com.mecaniQA.repository;
 
-import br.com.mecaniQA.model.Servico;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
-public class ServicoRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-    private static ServicoRepository instance;
+import br.com.mecaniQA.model.Servico;
 
-    private List<Servico> servicos;
-    private Long proximoCodigo = 1L;
+/**
+ * Repositorio Spring Data JPA de Servico.
+ */
+@Repository
+public interface ServicoRepository extends JpaRepository<Servico, Long> {
 
-    private ServicoRepository() {
-        servicos = new ArrayList<>();
-    }
+    List<Servico> findAllByOrderByCodigoAsc();
 
-    public static ServicoRepository getInstance() {
-        if (instance == null) {
-            instance = new ServicoRepository();
-        }
-
-        return instance;
-    }
-
-    public Servico cadastrar(Servico servico) {
-        servico.setCodigo(proximoCodigo);
-        proximoCodigo++;
-
-        servico.setDataCriacao(LocalDateTime.now());
-        servico.setUltimaAtualizacao(LocalDateTime.now());
-
-        servicos.add(servico);
-
-        return servico;
-    }
-
-    public List<Servico> listar() {
-        return servicos;
-    }
-
-    public Servico buscarPorCodigo(Long codigo) {
-        for (Servico servico : servicos) {
-            if (servico.getCodigo().equals(codigo)) {
-                return servico;
-            }
-        }
-
-        return null;
-    }
-
-    public Servico atualizar(Long codigo, Integer tempoEstimadoMinutos, Double custo) {
-        Servico servico = buscarPorCodigo(codigo);
-
-        if (servico == null) {
-            return null;
-        }
-
-        servico.setTempoEstimadoMinutos(tempoEstimadoMinutos);
-        servico.setCusto(custo);
-        servico.setUltimaAtualizacao(LocalDateTime.now());
-
-        return servico;
-    }
-
-    public boolean excluir(Long codigo) {
-        Servico servico = buscarPorCodigo(codigo);
-
-        if (servico == null) {
-            return false;
-        }
-
-        servicos.remove(servico);
-        return true;
-    }
+    List<Servico> findByNomeContainingIgnoreCaseOrderByCodigoAsc(String nome);
 }

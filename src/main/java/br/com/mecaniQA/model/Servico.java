@@ -1,15 +1,27 @@
 package br.com.mecaniQA.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "servico")
 public class Servico {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "codigo")
     private Long codigo;
+    @Column(name = "nome", nullable = false, length = 100)
     private String nome;
+    @Column(name = "tempo_estimado_minutos", nullable = false)
     private Integer tempoEstimadoMinutos;
+    @Column(name = "custo", nullable = false, columnDefinition = "DECIMAL(10,2)")
     private Double custo;
 
+    @Column(name = "data_criacao", nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
+    @Column(name = "ultima_atualizacao", nullable = false)
     private LocalDateTime ultimaAtualizacao;
 
     public Servico() {

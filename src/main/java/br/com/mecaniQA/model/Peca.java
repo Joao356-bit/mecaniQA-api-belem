@@ -1,23 +1,41 @@
 package br.com.mecaniQA.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "peca", uniqueConstraints = @UniqueConstraint(name = "uk_peca_codigo_barras", columnNames = "codigo_barras"))
 public class Peca {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "codigo")
     private Long codigo;
+    @Column(name = "codigo_barras", nullable = false, length = 14)
     private String codigoBarras;
+    @Column(name = "fornecedor", nullable = false, length = 120)
     private String fornecedor;
+    @Column(name = "quantidade_estoque", nullable = false)
     private Integer quantidadeEstoque;
 
+    @Column(name = "preco_custo", nullable = false, columnDefinition = "DECIMAL(10,2)")
     private Double precoCusto;
+    @Column(name = "preco_venda", nullable = false, columnDefinition = "DECIMAL(10,2)")
     private Double precoVenda;
 
+    @Column(name = "data_cadastro", nullable = false, updatable = false)
     private LocalDateTime dataCadastro;
+    @Column(name = "ultima_atualizacao", nullable = false)
     private LocalDateTime ultimaAtualizacao;
 
+    @Column(name = "tamanho", length = 30)
     private String tamanho;
+    @Column(name = "cor", length = 30)
     private String cor;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria", nullable = false, length = 20)
     private CategoriaPeca categoria;
 
     public Peca() {

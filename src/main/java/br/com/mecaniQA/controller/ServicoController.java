@@ -1,93 +1,61 @@
 package br.com.mecaniQA.controller;
 
-import br.com.mecaniQA.dto.ServicoDTO;
-import br.com.mecaniQA.mapper.ServicoMapper;
-import br.com.mecaniQA.model.Servico;
-import br.com.mecaniQA.repository.ServicoRepository;
-import br.com.mecaniQA.request.ServicoRequest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
+import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.mecaniQA.dto.ServicoDTO;
+import br.com.mecaniQA.request.ServicoRequest;
+import br.com.mecaniQA.service.ServicoService;
+
+/**
+ * Endpoints REST de Servico. Conversa apenas com o ServicoService (via DTOs);
+ * os erros sao tratados pelo GlobalExceptionHandler.
+ */
 @RestController
 @RequestMapping("/api/servicos")
 public class ServicoController {
 
-    private final ServicoRepository repository = ServicoRepository.getInstance();
+    private final ServicoService service;
+
+    public ServicoController(ServicoService service) {
+        this.service = service;
+    }
 
     @PostMapping
-    public ResponseEntity<ServicoDTO> cadastrar(
-            @RequestBody ServicoRequest request) {
-
-        Servico servico = new Servico();
-
-        servico.setNome(request.getNome());
-        servico.setTempoEstimadoMinutos(request.getTempoEstimadoMinutos());
-        servico.setCusto(request.getCusto());
-
-        Servico novoServico = repository.cadastrar(servico);
-
-        return ResponseEntity
-                .status(201)
-                .body(ServicoMapper.toDTO(novoServico));
+    public ResponseEntity<ServicoDTO> cadastrar(@RequestBody ServicoRequest request) {
+        ServicoDTO criado = service.cadastrar(request);
+        return ResponseEntity.created(URI.create("/api/servicos/" + criado.getCodigo())).body(criado);
     }
 
     @GetMapping
-    public ResponseEntity<List<ServicoDTO>> listar() {
-
-        List<ServicoDTO> servicos = repository.listar()
-                .stream()
-                .map(ServicoMapper::toDTO)
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(servicos);
+    public ResponseEntity<List<ServicoDTO>> listar(@RequestParam(required = false) String nome) {
+        return ResponseEntity.ok(service.listar(nome));
     }
 
     @GetMapping("/{codigo}")
-    public ResponseEntity<ServicoDTO> buscarPorCodigo(
-            @PathVariable Long codigo) {
-
-        Servico servico = repository.buscarPorCodigo(codigo);
-
-        if (servico == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(ServicoMapper.toDTO(servico));
+    public ResponseEntity<ServicoDTO> buscarPorCodigo(@PathVariable Long codigo) {
+        return ResponseEntity.ok(service.buscarPorCodigo(codigo));
     }
 
     @PutMapping("/{codigo}")
-    public ResponseEntity<ServicoDTO> atualizar(
-            @PathVariable Long codigo,
-            @RequestBody ServicoRequest request) {
-
-        Servico servicoAtualizado = repository.atualizar(
-                codigo,
-                request.getTempoEstimadoMinutos(),
-                request.getCusto()
-        );
-
-        if (servicoAtualizado == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(
-                ServicoMapper.toDTO(servicoAtualizado)
-        );
+    public ResponseEntity<ServicoDTO> atualizar(@PathVariable Long codigo, @RequestBody ServicoRequest request) {
+        return ResponseEntity.ok(service.atualizar(codigo, request));
     }
 
     @DeleteMapping("/{codigo}")
-    public ResponseEntity<Void> excluir(
-            @PathVariable Long codigo) {
-
-        boolean excluido = repository.excluir(codigo);
-
-        if (!excluido) {
-            return ResponseEntity.notFound().build();
-        }
-
+    public ResponseEntity<Void> excluir(@PathVariable Long codigo) {
+        service.excluir(codigo);
         return ResponseEntity.noContent().build();
     }
 }
